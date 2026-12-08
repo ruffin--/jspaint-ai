@@ -3630,6 +3630,9 @@ function handle_keyshortcuts($container) {
 	// is ever to be modified at runtime (externally), the code here may need to be changed.
 
 	$container.on("keydown", (event) => {
+		// On macOS, Option+key produces a different character in event.key,
+		// so for Alt shortcuts also compare the physical key.
+		const physical_key = event.altKey ? event.code.match(/^(?:Key|Digit)(.)$/)?.[1].toUpperCase() : undefined;
 		const $targets = $container.find("[aria-keyshortcuts]");
 		for (let shortcut_target of $targets) {
 			const shortcuts = $(shortcut_target).attr("aria-keyshortcuts").split(" ");
@@ -3640,7 +3643,8 @@ function handle_keyshortcuts($container) {
 					!!shortcut.match(/Ctrl\+/i) === event.ctrlKey &&
 					!!shortcut.match(/Meta\+/i) === event.metaKey &&
 					!!shortcut.match(/Shift\+/i) === event.shiftKey &&
-					shortcut.split("+").pop().toUpperCase() === event.key.toUpperCase()
+					(shortcut.split("+").pop().toUpperCase() === event.key.toUpperCase() ||
+						shortcut.split("+").pop().toUpperCase() === physical_key)
 				) {
 					event.preventDefault();
 					event.stopPropagation();
