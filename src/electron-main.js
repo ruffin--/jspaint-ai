@@ -407,7 +407,15 @@ const createWindow = () => {
 				if (menu_item === "MENU_DIVIDER") {
 					return { type: "separator" };
 				}
+				// On macOS, Cmd+X/C/V only produce cut/copy/paste events in the renderer
+				// when the menu has a corresponding native role (the in-page menu bar doesn't count).
+				// The renderer's "cut copy paste" handlers then do the actual work.
+				const clipboard_role =
+					process.platform === "darwin" ?
+						{ "Ctrl+X": "cut", "Ctrl+C": "copy", "Ctrl+V": "paste" }[menu_item.shortcut] :
+						undefined;
 				const electron_menu_item = new MenuItem({
+					role: clipboard_role,
 					// Emoji actually look terrible in macOS (mojave at least),
 					// they get super blown out when white from the canvas shows through.
 					// @TODO: remove emoji or try using `icon` field,
@@ -429,9 +437,10 @@ const createWindow = () => {
 					// `role: "copy"` might work better, and handle text selections as well,
 					// but handling text selections from the non-native Edit menu is still TODO anyways,
 					// so might as well implement that instead if possible.
-					registerAccelerator: false,
+					// (Clipboard roles must register theirs, so the native event fires.)
+					registerAccelerator: clipboard_role !== undefined,
 					//
-					click: () => menu_item.action(),
+					click: clipboard_role ? undefined : () => menu_item.action(),
 					submenu: menu_item.submenu ? makeMenu(menu_item.submenu) : undefined,
 					type: menu_item.checkbox ? "checkbox" : undefined,
 					// @TODO: disable menu items when window is closed, and
