@@ -2,6 +2,7 @@ const { app, shell, session, dialog, ipcMain, BrowserWindow, Menu, MenuItem } = 
 const fs = require("fs");
 const path = require("path");
 const { ArgumentParser, SUPPRESS } = require("argparse");
+const { installMacClipboardShortcuts } = require("./electron-mac-clipboard");
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (require("electron-squirrel-startup")) {
@@ -154,6 +155,10 @@ const createWindow = () => {
 
 	// @TODO: maybe use the native menu for the "Modern" theme, or a "Native" theme
 	editor_window.setMenu(null);
+
+	if (process.platform === "darwin") {
+		installMacClipboardShortcuts(editor_window.webContents);
+	}
 
 	// and load the index.html of the app.
 	editor_window.loadURL(`file://${__dirname}/../index.html`);
